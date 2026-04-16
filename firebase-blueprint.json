@@ -1,0 +1,58 @@
+{
+  "entities": {
+    "BirdSighting": {
+      "title": "Bird Sighting",
+      "description": "A record of a bird sighting, including identification and location.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "The UID of the user who made the sighting." },
+        "birdName": { "type": "string", "description": "The common name of the bird." },
+        "scientificName": { "type": "string", "description": "The scientific name of the bird." },
+        "description": { "type": "string", "description": "Brief characteristics or habitat info." },
+        "timestamp": { "type": "string", "format": "date-time", "description": "When the sighting occurred." },
+        "location": {
+          "type": "object",
+          "properties": {
+            "latitude": { "type": "number" },
+            "longitude": { "type": "number" },
+            "address": { "type": "string" }
+          }
+        },
+        "photos": {
+          "type": "array",
+          "items": { "type": "string" },
+          "description": "Base64 encoded strings or URLs of photos."
+        },
+        "notes": { "type": "string", "description": "User's personal notes and feelings." },
+        "tags": {
+          "type": "array",
+          "items": { "type": "string" },
+          "description": "Categories like 'Forest', 'Wetland', etc."
+        }
+      },
+      "required": ["userId", "birdName", "timestamp"]
+    },
+    "User": {
+      "title": "User Profile",
+      "description": "Private user profile data.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string" },
+        "email": { "type": "string" },
+        "displayName": { "type": "string" },
+        "role": { "type": "string", "enum": ["user", "admin"] }
+      },
+      "required": ["uid", "email"]
+    }
+  },
+  "firestore": {
+    "/sightings/{sightingId}": {
+      "schema": "BirdSighting",
+      "description": "Collection of bird sightings."
+    },
+    "/users/{userId}": {
+      "schema": "User",
+      "description": "Private user profiles."
+    }
+  }
+}

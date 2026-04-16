@@ -1,0 +1,6 @@
+{
+  "name": "BirdWatch Notebook",
+  "description": "A dedicated birdwatching diary for identifying birds via photo and sound, recording sightings, and sharing your discoveries.",
+  "requestFramePermissions": ["camera", "microphone", "geolocation"],
+  "majorCapabilities": ["AI Bird Identification", "Voice Recognition", "Location Tracking", "Photo Diary"]
+}

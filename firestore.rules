@@ -1,0 +1,87 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    
+    // ===============================================================
+    // Assumed Data Model
+    // ===============================================================
+    //
+    // Collection: sightings
+    // Fields:
+    //   - userId: string (required, immutable)
+    //   - birdName: string (required, max 100 chars)
+    //   - scientificName: string (optional)
+    //   - description: string (optional, max 500 chars)
+    //   - timestamp: string (required, ISO 8601)
+    //   - location: map (latitude, longitude, address)
+    //   - photos: list (max 9 items, each max 1MB base64)
+    //   - notes: string (optional, max 2000 chars)
+    //   - tags: list (max 10 items)
+    //
+    // Collection: users
+    // Fields:
+    //   - uid: string (required, immutable)
+    //   - email: string (required)
+    //   - displayName: string
+    //   - role: string (user/admin)
+    //
+    // ===============================================================
+
+    // ===============================================================
+    // Helper Functions
+    // ===============================================================
+    
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isAuthenticated() && request.auth.uid == userId;
+    }
+
+    function isValidEmail(email) {
+      return email is string && email.matches("^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\\.[a-zA-Z]{2,}$");
+    }
+
+    function isValidDateString(dateStr) {
+      return dateStr is string && dateStr.matches("^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}.*Z?$");
+    }
+
+    function isValidSighting(data) {
+      return data.userId == request.auth.uid &&
+             data.birdName is string && data.birdName.size() > 0 && data.birdName.size() <= 100 &&
+             isValidDateString(data.timestamp) &&
+             (!('notes' in data) || (data.notes is string && data.notes.size() <= 2000)) &&
+             (!('photos' in data) || (data.photos is list && data.photos.size() <= 9)) &&
+             (!('tags' in data) || (data.tags is list && data.tags.size() <= 10));
+    }
+
+    function isAdmin() {
+      return isAuthenticated() && 
+             (get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'admin' ||
+              request.auth.token.email == "lingpingxue3@gmail.com");
+    }
+
+    // ===============================================================
+    // Rules
+    // ===============================================================
+
+    match /users/{userId} {
+      allow read: if isOwner(userId) || isAdmin();
+      allow create: if isOwner(userId) && request.resource.data.role == 'user';
+      allow update: if isOwner(userId) && request.resource.data.role == resource.data.role;
+    }
+
+    match /sightings/{sightingId} {
+      // 允许匿名体验：允许 guest-user 的记录被公开读写（仅用于演示）
+      allow read: if (isAuthenticated() && (resource.data.userId == request.auth.uid || isAdmin())) || 
+                     (resource.data.userId == 'guest-user');
+      allow create: if (isAuthenticated() && isValidSighting(request.resource.data)) || 
+                       (request.resource.data.userId == 'guest-user' && isValidSighting(request.resource.data));
+      allow update: if (isAuthenticated() && isOwner(resource.data.userId) && isValidSighting(request.resource.data)) ||
+                       (resource.data.userId == 'guest-user' && request.resource.data.userId == 'guest-user' && isValidSighting(request.resource.data));
+      allow delete: if (isAuthenticated() && (isOwner(resource.data.userId) || isAdmin())) ||
+                       (resource.data.userId == 'guest-user');
+    }
+  }
+}
